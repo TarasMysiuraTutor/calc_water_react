@@ -3,7 +3,7 @@ import { useTheme } from '../hooks/useTheme';
 
 export default function Header() {
   const { lang, setLang, t } = useI18n();
-  const { theme, setTheme, themes } = useTheme();
+  const { theme, setTheme } = useTheme();
 
   const languages = [
     { code: 'uk', label: 'UA' },

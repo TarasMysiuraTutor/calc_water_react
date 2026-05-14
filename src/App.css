@@ -1337,3 +1337,11 @@ main.main-content {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+.sat-props-grid {
+  margin-top: 18px;
+}
+
+.sat-history-card {
+  margin-top: 18px;
+}

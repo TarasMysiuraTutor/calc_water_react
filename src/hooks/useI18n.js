@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { I18nContext } from '../context/I18nContext';
+import { I18nContext } from '../context/i18n-context';
 import { t } from '../utils/i18n';
 
 export function useI18n() {

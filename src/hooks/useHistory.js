@@ -3,32 +3,35 @@ import { useState } from 'react';
 const HISTORY_KEY = 'h2o.history';
 const HISTORY_LIMIT = 10;
 
-export function useHistory() {
+function sameHistoryEntry(a, b) {
+  const aData = { ...a };
+  const bData = { ...b };
+  delete aData.timestamp;
+  delete bData.timestamp;
+  return JSON.stringify(aData) === JSON.stringify(bData);
+}
+
+export function useHistory(storageKey = HISTORY_KEY, limit = HISTORY_LIMIT) {
   const [history, setHistoryState] = useState(() => {
     try {
-      const raw = localStorage.getItem(HISTORY_KEY);
+      const raw = localStorage.getItem(storageKey);
       const data = raw ? JSON.parse(raw) : [];
       return Array.isArray(data) ? data : [];
-    } catch (_) {
+    } catch (error) {
+      void error;
       return [];
     }
   });
 
   const addToHistory = (entry) => {
     setHistoryState((prev) => {
-      const filtered = prev.filter(
-        (e) =>
-          !(
-            e.raw === entry.raw &&
-            e.unit === entry.unit &&
-            e.pRaw === entry.pRaw &&
-            e.pUnit === entry.pUnit
-          )
-      );
-      const updated = [entry, ...filtered].slice(0, HISTORY_LIMIT);
+      const filtered = prev.filter((e) => !sameHistoryEntry(e, entry));
+      const updated = [entry, ...filtered].slice(0, limit);
       try {
-        localStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
-      } catch (_) {}
+        localStorage.setItem(storageKey, JSON.stringify(updated));
+      } catch (error) {
+        void error;
+      }
       return updated;
     });
   };
@@ -36,8 +39,10 @@ export function useHistory() {
   const clearHistory = () => {
     setHistoryState([]);
     try {
-      localStorage.removeItem(HISTORY_KEY);
-    } catch (_) {}
+      localStorage.removeItem(storageKey);
+    } catch (error) {
+      void error;
+    }
   };
 
   return {

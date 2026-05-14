@@ -1,13 +1,20 @@
 import { useState } from "react";
 import { useI18n } from "../hooks/useI18n";
+import { useHistory } from "../hooks/useHistory";
 import { Water, fmt, toCelsius, toMPa } from "../utils/water";
 
-function ResultRow({ label, value, unit }) {
+function ResultCard({ id, symbol, label, value, unit, index }) {
   return (
-    <div className="sat-row">
-      <span className="sat-label">{label}</span>
-      <span className="sat-value">{value}</span>
-      <span className="sat-unit">{unit}</span>
+    <div className="prop-cell" style={{ animationDelay: `${index * 30}ms` }}>
+      <div className="prop-cell-top">
+        <span className="prop-num">{id}</span>
+        <span className="prop-symbol">{symbol}</span>
+      </div>
+      <div className="prop-name">{label}</div>
+      <div className="prop-value-wrap">
+        <div className="prop-value">{value}</div>
+        <div className="prop-unit">{unit}</div>
+      </div>
     </div>
   );
 }
@@ -21,6 +28,17 @@ export default function SaturatedSteamPanel() {
   const [mode, setMode] = useState("temp");
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
+  const { history, addToHistory, clearHistory } = useHistory("h2o.satHistory");
+
+  const applyResult = (next, entry) => {
+    setResult(next);
+    addToHistory({
+      ...entry,
+      TsatC: next.TsatC,
+      pMPa: next.pMPa,
+      timestamp: Date.now(),
+    });
+  };
 
   const calcByTemp = () => {
     setError("");
@@ -34,7 +52,11 @@ export default function SaturatedSteamPanel() {
       setError(t("sat.err.tempRange"));
       return;
     }
-    setResult(Water.saturatedSteamByTemp(T));
+    applyResult(Water.saturatedSteamByTemp(T), {
+      mode: "temp",
+      raw,
+      unit: tempUnit,
+    });
   };
 
   const calcByPressure = () => {
@@ -49,13 +71,46 @@ export default function SaturatedSteamPanel() {
       setError(t("sat.err.pressureRange"));
       return;
     }
-    setResult(Water.saturatedSteamByPressure(pMPa));
+    applyResult(Water.saturatedSteamByPressure(pMPa), {
+      mode: "pressure",
+      raw,
+      unit: pressureUnit,
+    });
   };
 
   const tempUnitLabel = tempUnit === "C" ? "°C" : tempUnit === "K" ? "K" : "°F";
+  const resultCards = result
+    ? [
+        { id: "01", symbol: "T", label: t("results.tsatLabel"), value: fmt(result.TsatC, 3), unit: "°C" },
+        { id: "02", symbol: "p", label: t("results.pressureLabel"), value: fmt(result.pMPa, 6), unit: "MPa" },
+        { id: "03", symbol: "ρg", label: t("sat.rho_g"), value: fmt(result.rho_g, 5), unit: t("unit.density") },
+        { id: "04", symbol: "vg", label: t("sat.v_g"), value: fmt(result.v_g, 5), unit: t("unit.v") },
+        { id: "05", symbol: "hg", label: t("sat.h_g"), value: fmt(result.h_g, 3), unit: t("unit.h") },
+        { id: "06", symbol: "hfg", label: t("sat.h_fg"), value: fmt(result.h_fg, 3), unit: t("unit.hfg") },
+        { id: "07", symbol: "cpg", label: t("sat.cp_g"), value: fmt(result.cp_g, 2), unit: t("unit.cp") },
+        { id: "08", symbol: "μg", label: t("sat.mu_g"), value: fmt(result.mu_g, 7), unit: t("unit.mu") },
+        { id: "09", symbol: "λg", label: t("sat.lambda_g"), value: fmt(result.lambda_g, 5), unit: t("unit.lambda") },
+        { id: "10", symbol: "x", label: t("sat.x"), value: fmt(result.x, 3), unit: "-" },
+      ]
+    : [];
+
+  const restoreHistoryItem = (item) => {
+    setMode(item.mode);
+    setError("");
+    if (item.mode === "temp") {
+      setTempUnit(item.unit);
+      setTempInput(String(item.raw));
+      setResult(Water.saturatedSteamByTemp(item.TsatC));
+      return;
+    }
+    setPressureUnit(item.unit);
+    setPressureInput(String(item.raw));
+    setResult(Water.saturatedSteamByPressure(item.pMPa));
+  };
 
   return (
-    <section className="sat-card animate-in">
+    <>
+      <section className="sat-card animate-in">
       <div className="sat-head">
         <h3 className="sat-title">{t("sat.title")}</h3>
         <div className="sat-mode">
@@ -171,21 +226,48 @@ export default function SaturatedSteamPanel() {
           {error}
         </div>
       )}
+      </section>
 
       {result && (
-        <div className="sat-grid">
-          <ResultRow label={t("results.tsatLabel")} value={fmt(result.TsatC, 3)} unit="°C" />
-          <ResultRow label={t("results.pressureLabel")} value={fmt(result.pMPa, 6)} unit="MPa" />
-          <ResultRow label={t("sat.rho_g")} value={fmt(result.rho_g, 5)} unit={t("unit.density")} />
-          <ResultRow label={t("sat.v_g")} value={fmt(result.v_g, 5)} unit={t("unit.v")} />
-          <ResultRow label={t("sat.h_g")} value={fmt(result.h_g, 3)} unit={t("unit.h")} />
-          <ResultRow label={t("sat.h_fg")} value={fmt(result.h_fg, 3)} unit={t("unit.hfg")} />
-          <ResultRow label={t("sat.cp_g")} value={fmt(result.cp_g, 2)} unit={t("unit.cp")} />
-          <ResultRow label={t("sat.mu_g")} value={fmt(result.mu_g, 7)} unit={t("unit.mu")} />
-          <ResultRow label={t("sat.lambda_g")} value={fmt(result.lambda_g, 5)} unit={t("unit.lambda")} />
-          <ResultRow label={t("sat.x")} value={fmt(result.x, 3)} unit="-" />
+        <div className="props-grid sat-props-grid">
+          {resultCards.map((prop, index) => (
+            <ResultCard key={prop.id} {...prop} index={index} />
+          ))}
         </div>
       )}
-    </section>
+
+      <section className="history-card sat-history-card">
+        <div className="history-head">
+          <div className="history-title">{t("history.title")}</div>
+          {history.length > 0 && (
+            <button type="button" className="history-clear" onClick={clearHistory}>
+              {t("history.clear")}
+            </button>
+          )}
+        </div>
+        <div className="history-list">
+          {history.length === 0 ? (
+            <span className="hc-unit">{t("history.empty")}</span>
+          ) : (
+            history.map((item, idx) => (
+              <button
+                key={`${item.timestamp}-${idx}`}
+                type="button"
+                className="history-chip"
+                onClick={() => restoreHistoryItem(item)}
+              >
+                <span className="hc-val">
+                  {item.mode === "temp" ? "T" : "P"} = {fmt(item.raw, 2)} {item.unit}
+                </span>
+                <span className="hc-sep">·</span>
+                <span className="hc-unit">
+                  {fmt(item.TsatC, 2)} °C / {fmt(item.pMPa, 4)} MPa
+                </span>
+              </button>
+            ))
+          )}
+        </div>
+      </section>
+    </>
   );
 }

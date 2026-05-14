@@ -6,7 +6,7 @@ export default function PropsGrid({ T, pMPa }) {
   const { t } = useI18n();
 
   const properties = useMemo(() => {
-    if (!T || !pMPa) return [];
+    if (T == null || pMPa == null) return [];
 
     const ph = Water.phase(T, pMPa);
 

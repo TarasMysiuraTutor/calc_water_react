@@ -1,6 +1,5 @@
-import { createContext, useState, useEffect } from 'react';
-
-export const ThemeContext = createContext();
+import { useState, useEffect } from 'react';
+import { ThemeContext } from './theme-context';
 
 const THEME_KEY = 'theme';
 const THEMES = ['light', 'dark', 'auto'];
@@ -19,7 +18,9 @@ export function ThemeProvider({ children }) {
     document.documentElement.setAttribute('data-theme', theme);
     try {
       localStorage.setItem(THEME_KEY, theme);
-    } catch (_) {}
+    } catch (error) {
+      void error;
+    }
   }, [theme]);
 
   const setTheme = (newTheme) => {

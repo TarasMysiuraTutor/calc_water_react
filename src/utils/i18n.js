@@ -433,7 +433,9 @@ export function detectLang() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved && SUPPORTED.includes(saved)) return saved;
-  } catch (_) {}
+  } catch (error) {
+    void error;
+  }
   const nav = (navigator.language || 'uk').slice(0, 2).toLowerCase();
   return SUPPORTED.includes(nav) ? nav : 'uk';
 }
@@ -452,7 +454,9 @@ export function t(key, lang = 'uk', vars = {}) {
 export function saveLang(lang) {
   try {
     localStorage.setItem(STORAGE_KEY, lang);
-  } catch (_) {}
+  } catch (error) {
+    void error;
+  }
 }
 
 export function getSupportedLanguages() {

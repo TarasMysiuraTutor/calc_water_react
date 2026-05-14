@@ -1,7 +1,6 @@
-import { createContext, useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
+import { I18nContext } from './i18n-context';
 import { detectLang, saveLang, t } from '../utils/i18n';
-
-export const I18nContext = createContext();
 
 export function I18nProvider({ children }) {
   const [lang, setLangState] = useState(() => detectLang());
